@@ -117,6 +117,36 @@ body** (guest name, phone, address, payment reference), and redacts emails, JWTs
 labelled secrets and token-bearing URLs from free text. `src/lib/sentry-scrub.test.ts` is the
 proof; keep it green.
 
+## WitUS Inbox
+
+Two events go to BAM's WitUS Inbox, the operator's authenticated tool, through
+`src/lib/witus-inbox.ts`, which follows the Inbox's signed-webhook contract (`claude/witus-inbox`
+`docs/webhook-contract.md`):
+
+| Form type | When | Sent |
+|---|---|---|
+| `support-thread` | Hotel staff open a support thread | Thread id, tenant id, category only (no message text, name or email) |
+| `venue-inquiry` | A visitor sends the public `/venue` form | The visitor's name and email as `submitter_name` / `submitter_email`, the rest of the form in the payload |
+
+- **Off until configured.** Nothing is sent until all three are set: `INBOX_INGEST_URL` (the
+  Inbox's `/api/ingest` endpoint), `INBOX_SOURCE_SLUG` (this app's entry in the Inbox's
+  `INGEST_SOURCES`, `stay-witus` unless BAM registered another) and `INBOX_INGEST_SECRET` (that
+  entry's `hmac_secret`). Set them by piping, never by pasting; the steps are an operator task in
+  `plans/user-tasks/`.
+- **Signed like every ecosystem sender:** `X-Witus-Source`, `X-Witus-Timestamp`, and
+  `X-Witus-Signature: sha256=<HMAC-SHA256 of "<timestamp>.<raw body>">`.
+- **The venue form checks what the Inbox checks.** `parseVenueGuest` (`src/lib/venue.ts`) wants a
+  name of 1 to 255 characters and an email that passes the Inbox's own rule (`isInboxEmail`, zod
+  4's pattern, 255 characters at most), so the visitor sees "a valid email address" at the form
+  instead of the Inbox refusing the whole submission later.
+- **Shaped again right before the send** (`toInboxContract`): a blank name or an email the Inbox
+  would refuse is left out instead of sent.
+- **Best effort, never silent.** The inquiry or thread row is saved first and is the record; the
+  send never blocks or throws. A refusal is logged as
+  `[witus-inbox] refused form_type=<type> status=<code>` and a network failure as
+  `[witus-inbox] send failed form_type=<type> err=<name>`; no body, email, name or secret is
+  logged. A 4xx is permanent and is not retried.
+
 ## Scripts
 
 | Script | What |
