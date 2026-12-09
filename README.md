@@ -140,13 +140,15 @@ Two events go to BAM's WitUS Inbox, the operator's authenticated tool, through
   4's pattern, 255 characters at most), so the visitor sees "a valid email address" at the form
   instead of the Inbox refusing the whole submission later.
 - **Shaped again right before the send** (`toInboxContract`): a blank name or an email the Inbox
-  would refuse is left out instead of sent.
+  would refuse is left out instead of sent, and a name is capped at 255 characters without
+  cutting an emoji in half.
 - **Best effort, never silent.** The inquiry or thread row is saved first and is the record; the
   send never throws or undoes it, and the request waits for the Inbox for at most 5 seconds. A
   refusal is logged as `[witus-inbox] refused form_type=<type> status=<code>` and a network
-  failure or timeout as `[witus-inbox] send failed form_type=<type> err=<name>`; no body, email,
-  name or secret is logged. Nothing is retried: a 4xx is a permanent refusal, and for any failure
-  the saved row is the record and that log line is the only sign the heads-up was lost.
+  failure or timeout as `[witus-inbox] send failed form_type=<type> err=<name>` (a payload JSON
+  cannot hold, such as a BigInt, as `[witus-inbox] not sent ...`); no body, email, name or secret
+  is logged. Nothing is retried: a 4xx is a permanent refusal, and for any failure the saved row
+  is the record and that log line is the only sign the heads-up was lost.
 
 ## Scripts
 
