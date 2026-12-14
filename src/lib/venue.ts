@@ -78,7 +78,8 @@ export function venueInquiryInboxSubmission(args: {
     form_type: "venue-inquiry",
     submitter_name: args.name,
     submitter_email: args.email,
-    priority: "normal",
+    // High on purpose (BAM, 2026-12-14): a hotel or venue inquiry is a sale, so the Inbox texts him on each one.
+    priority: "high",
     payload: {
       inquiry_id: args.inquiryId,
       tenant_id: args.tenantId,
