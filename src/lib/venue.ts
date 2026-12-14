@@ -3,7 +3,12 @@ import { db } from "@/db";
 import { hotelSettings, tenants, venueInquiries } from "@/db/schema";
 import { sendEmail } from "@/lib/mailer";
 import { err, ok, type Result } from "@/lib/result";
-import { sendToInbox } from "@/lib/witus-inbox";
+import {
+  INBOX_NAME_MAX,
+  isInboxEmail,
+  sendToInbox,
+  type InboxSubmission,
+} from "@/lib/witus-inbox";
 
 // Venue hire pipeline (rooftop private events — the Osu hotel's second
 // revenue stream). Saved locally, owner emailed, AND forwarded to WitUS
@@ -32,15 +37,70 @@ export interface VenueInquiryInput {
   message?: string;
 }
 
+/** The longest name the form takes: the WitUS Inbox's `submitter_name` limit. */
+export const VENUE_NAME_MAX = INBOX_NAME_MAX;
+
+/**
+ * Check the visitor's name and email with the WitUS Inbox's own rules, so the form turns
+ * away, with a message, what the Inbox would refuse later (and lose). Name: required after
+ * trimming, at most 255 characters. Email: trimmed, lowercased, valid by the Inbox's zod 4
+ * pattern, at most 255 characters. The old check (/^[^\s@]+@[^\s@]+\.[^\s@]+$/, no cap)
+ * let through addresses such as a@b.c that the Inbox refuses.
+ */
+export function parseVenueGuest(input: {
+  name: string;
+  email: string;
+}): Result<{ name: string; email: string }> {
+  const name = input.name.trim();
+  const email = input.email.trim().toLowerCase();
+  if (!name || name.length > VENUE_NAME_MAX || !isInboxEmail(email)) {
+    return err("INVALID_GUEST", "Give us your name and a valid email.");
+  }
+  return ok({ name, email });
+}
+
+/**
+ * The Inbox submission for one saved inquiry. The visitor's name and email go in the
+ * Inbox's submitter fields (so a reply from the Inbox reaches them); everything else goes
+ * in the payload with snake_case keys.
+ */
+export function venueInquiryInboxSubmission(args: {
+  inquiryId: string;
+  tenantId: string;
+  hotelName: string | null;
+  name: string;
+  email: string;
+  input: VenueInquiryInput;
+  partySize: number | null;
+}): InboxSubmission {
+  const { input } = args;
+  return {
+    form_type: "venue-inquiry",
+    submitter_name: args.name,
+    submitter_email: args.email,
+    priority: "normal",
+    payload: {
+      inquiry_id: args.inquiryId,
+      tenant_id: args.tenantId,
+      hotel: args.hotelName,
+      phone: input.phone?.trim() || null,
+      event_type: input.eventType?.trim() || null,
+      preferred_date: input.preferredDate || null,
+      alt_date: input.altDate || null,
+      party_size: args.partySize,
+      budget_range: input.budgetRange?.trim() || null,
+      message: input.message?.trim() || null,
+    },
+  };
+}
+
 export async function submitVenueInquiry(
   tenantId: string,
   input: VenueInquiryInput,
 ): Promise<Result<{ id: string }>> {
-  const name = input.name.trim();
-  const email = input.email.trim().toLowerCase();
-  if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return err("INVALID_GUEST", "Give us your name and a valid email.");
-  }
+  const guest = parseVenueGuest(input);
+  if (!guest.ok) return guest;
+  const { name, email } = guest.data;
   const partySize =
     input.partySize && Number.isInteger(input.partySize) && input.partySize > 0
       ? Math.min(input.partySize, 500)
@@ -63,6 +123,7 @@ export async function submitVenueInquiry(
     .returning({ id: venueInquiries.id });
 
   // Owner heads-up + BAM's inbox, both best-effort — the row is the truth.
+  let hotelName: string | null = null;
   try {
     const [settings] = await db()
       .select({ email: hotelSettings.email })
@@ -74,6 +135,7 @@ export async function submitVenueInquiry(
       .from(tenants)
       .where(eq(tenants.id, tenantId))
       .limit(1);
+    hotelName = tenant?.name ?? null;
     if (settings?.email) {
       await sendEmail({
         to: settings.email,
@@ -96,18 +158,18 @@ export async function submitVenueInquiry(
   } catch {
     /* best-effort */
   }
-  await sendToInbox("venue.inquiry.created", {
-    inquiryId: row.id,
-    tenantId,
-    name,
-    email,
-    phone: input.phone ?? null,
-    eventType: input.eventType ?? null,
-    preferredDate: input.preferredDate ?? null,
-    partySize,
-    budgetRange: input.budgetRange ?? null,
-    message: input.message ?? null,
-  });
+  // Never throws; a refusal is logged (form type + status only) by the sender.
+  await sendToInbox(
+    venueInquiryInboxSubmission({
+      inquiryId: row.id,
+      tenantId,
+      hotelName,
+      name,
+      email,
+      input,
+      partySize,
+    }),
+  );
 
   return ok({ id: row.id });
 }

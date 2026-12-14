@@ -272,7 +272,7 @@
     "sentBody": "The team will be in touch shortly. Thank you.",
     "errors": {
       "GENERIC": "That did not work. Please try again.",
-      "INVALID_GUEST": "Give us your name and a valid email."
+      "INVALID_GUEST": "Give us your name (255 characters at most) and a valid email address, like name@example.com."
     }
   },
   "partnerApply": {

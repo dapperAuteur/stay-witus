@@ -3,7 +3,7 @@ app: stay
 name: Stay.WitUS
 stage: beta
 url: https://stay.witus.online
-updated: 2026-10-29
+updated: 2026-12-09
 ---
 
 ## Live now
@@ -38,4 +38,5 @@ updated: 2026-10-29
 ## Blocked on
 - Payment provider business verification and per-hotel webhook secret (task 03)
 - Error-monitoring DSN and uptime monitors (tasks 08 and 10)
-- Inbox and Outbox env values (task 06)
+- Venue inquiries and support threads reaching the WitUS Inbox: source registration and env values (task 14)
+- Outbox env values (task 06)

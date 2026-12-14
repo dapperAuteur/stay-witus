@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getDictionary, hasLocale } from "@/lib/dictionaries";
 import { resolveTenant } from "@/lib/tenant";
+import { VENUE_NAME_MAX } from "@/lib/venue";
 import { venueInquiryAction } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -63,11 +64,11 @@ export default async function VenuePage({
         <div className="flex flex-wrap gap-4">
           <div className="flex min-w-56 flex-1 flex-col gap-1">
             <label htmlFor="v-name" className="text-sm font-medium">{v.nameField}</label>
-            <input id="v-name" name="name" required className={INPUT} />
+            <input id="v-name" name="name" required maxLength={VENUE_NAME_MAX} autoComplete="name" className={INPUT} />
           </div>
           <div className="flex min-w-56 flex-1 flex-col gap-1">
             <label htmlFor="v-email" className="text-sm font-medium">{v.emailField}</label>
-            <input id="v-email" name="email" type="email" required className={INPUT} />
+            <input id="v-email" name="email" type="email" required maxLength={255} autoComplete="email" className={INPUT} />
           </div>
         </div>
         <div className="flex flex-wrap gap-4">
