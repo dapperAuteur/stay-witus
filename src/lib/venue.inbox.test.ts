@@ -112,7 +112,7 @@ describe("submitVenueInquiry and the WitUS Inbox", () => {
         form_type: "venue-inquiry",
         submitter_name: "Efua Planner",
         submitter_email: "efua@example.com",
-        priority: "normal",
+        priority: "high",
         payload: {
           inquiry_id: "inquiry-1",
           tenant_id: "tenant-1",
