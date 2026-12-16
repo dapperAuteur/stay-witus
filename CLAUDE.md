@@ -44,8 +44,11 @@ though its tenancy machinery is lifted from witus-learn. Canonical product regis
 - **Conventional Commits**, `type(scope): summary` under 70 chars.
 - **Operator tasks:** anything BAM must do outside the editor becomes
   `plans/user-tasks/NN-slug.md` (venture-level queue currently lives in
-  `gemini/wanderlearn/plans/user-tasks/`). Migrations ALWAYS file a run-migration task —
-  a merged migration that isn't applied 500s the next deploy.
+  `gemini/wanderlearn/plans/user-tasks/`). Migrations run on merge to `main` from
+  `.github/workflows/migrate-production.yml` (runbook: `docs/01-operations.md`); keep them
+  additive, since Vercel deploys the same push in parallel. File a run-migration task only
+  while the `NEON_DIRECT_URL` secret is unset or a migration needs a hand step: a merged
+  migration that isn't applied 500s the next deploy.
 - **Conventions:** `{ok,data}|{ok,error,code}` envelope for every action/route
   (src/lib/result.ts); Tailwind only, `slate-*` neutrals; WCAG 2.1 AA; 44px touch
   targets; focus-visible ring; mobile-first at 375×667; dictionaries via
