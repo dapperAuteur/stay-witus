@@ -159,7 +159,8 @@ Two events go to BAM's WitUS Inbox, the operator's authenticated tool, through
 | `pnpm test` | Vitest unit + Neon integration tests |
 | `pnpm test:e2e` | Playwright + axe gate (build first; chromium, desktop + 375×667) |
 | `pnpm db:generate` | Drizzle migration from schema changes |
-| `pnpm db:migrate` | Apply migrations (file a user-task for prod) |
+| `pnpm db:migrate` | Apply migrations to the database `.env` / `.env.local` names (local) |
+| `pnpm db:migrate:prod` | Apply migrations to the `STORAGE_DATABASE_URL` in the shell, no `.env` file; production runs it from `.github/workflows/migrate-production.yml` on merge to `main` (see `docs/01-operations.md`) |
 
 ## Layout
 
